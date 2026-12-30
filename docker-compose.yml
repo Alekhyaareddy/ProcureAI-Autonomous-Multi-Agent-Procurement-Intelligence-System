@@ -1,0 +1,68 @@
+services:
+  api:
+    image: procureai-local
+    build:
+      context: .
+      args:
+        INSTALL_SENTENCE_TRANSFORMERS: ${INSTALL_SENTENCE_TRANSFORMERS:-false}
+    command: ["sh", "-c", "python -m procureai.db.migrations.runner && exec uvicorn procureai.api.main:app --host 0.0.0.0 --port 8000"]
+    ports: ["127.0.0.1:${PROCUREAI_API_PORT:-8000}:8000"]
+    environment:
+      DATABASE_PATH: /app/data/generated/procureai_master.sqlite
+      DOCUMENT_STORAGE_PATH: /app/data/documents/uploads
+      CHROMA_PATH: /app/data/chroma_db
+      MODEL_PATH: /app/data/models
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-20971520}
+    volumes:
+      - type: bind
+        source: ${PROCUREAI_DATA_DIR:-./data}
+        target: /app/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+  frontend:
+    image: procureai-web
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["127.0.0.1:${PROCUREAI_UI_PORT:-8501}:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  streamlit:
+    profiles: ["streamlit"]
+    image: procureai-local
+    build:
+      context: .
+      args:
+        INSTALL_SENTENCE_TRANSFORMERS: ${INSTALL_SENTENCE_TRANSFORMERS:-false}
+    command: ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    ports: ["127.0.0.1:${PROCUREAI_STREAMLIT_PORT:-8502}:8501"]
+    environment:
+      API_BASE_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+

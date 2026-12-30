@@ -1,0 +1,478 @@
+{
+  "metadata": {
+    "currency_policy": {
+      "supported": [
+        "INR"
+      ],
+      "unsupported_action": "human_review"
+    },
+    "schema_version": "1.0",
+    "seed": 20261127,
+    "synthetic": true
+  },
+  "policy_rules": [
+    {
+      "action": {
+        "bands": [
+          [
+            "department_manager"
+          ],
+          [
+            "department_manager",
+            "procurement"
+          ],
+          [
+            "department_manager",
+            "procurement",
+            "finance"
+          ]
+        ]
+      },
+      "condition": {
+        "field": "pretax_requisition_total_paise",
+        "operator": "in_band"
+      },
+      "description": "Approval bands apply to the pre-tax requisition total.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-APPROVAL-001",
+      "rule_type": "approval_thresholds",
+      "threshold": {
+        "bands": [
+          {
+            "max_paise": 5000000
+          },
+          {
+            "max_paise": 25000000
+          },
+          {
+            "max_paise": null
+          }
+        ],
+        "currency": "INR"
+      }
+    },
+    {
+      "action": {
+        "comparable_quote_count": "at_least_minimum_quotes",
+        "insufficient_quotes": "document_exception_and_require_human_review"
+      },
+      "condition": {
+        "field": "pretax_requisition_total_paise",
+        "operator": "in_band"
+      },
+      "description": "Count only valid, comparable supplier quotes; otherwise require a documented exception and human review.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-QUOTES-001",
+      "rule_type": "competitive_quotes",
+      "threshold": {
+        "bands": [
+          {
+            "max_paise": 2500000,
+            "minimum_quotes": 1
+          },
+          {
+            "max_paise": 10000000,
+            "minimum_quotes": 2
+          },
+          {
+            "max_paise": null,
+            "minimum_quotes": 3
+          }
+        ],
+        "currency": "INR"
+      }
+    },
+    {
+      "action": {
+        "ambiguous_quote": "require_human_review",
+        "ineligible": "exclude_from_automated_comparison"
+      },
+      "condition": {
+        "fields": [
+          "supplier.active",
+          "supplier_category.approved",
+          "quote.expired",
+          "quote.specification_match",
+          "quote.price_clear"
+        ]
+      },
+      "description": "Supplier and quote eligibility are deterministic checks.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-SUPPLIER-001",
+      "rule_type": "supplier_eligibility",
+      "threshold": {
+        "quote.expired": false,
+        "quote.price_clear": true,
+        "quote.specification_match": true,
+        "supplier.active": true,
+        "supplier_category.approved": true
+      }
+    },
+    {
+      "action": {
+        "late_quote": "mark_non_compliant_for_request"
+      },
+      "condition": {
+        "field": "estimated_delivery_date",
+        "operator": "on_or_before"
+      },
+      "description": "A quote whose delivery estimate misses the requested date is non-compliant for that request.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-DELIVERY-001",
+      "rule_type": "delivery_constraint",
+      "threshold": {
+        "compare_to": "requisition.required_by",
+        "weekends_and_holidays_modeled": false
+      }
+    },
+    {
+      "action": {
+        "conversion": "never_implicit",
+        "unsupported": "reject_automated_comparison_and_require_human_review"
+      },
+      "condition": {
+        "field": "quote.currency",
+        "operator": "not_in"
+      },
+      "description": "Do not silently convert unsupported currencies; retain source currency and require review.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-CURRENCY-001",
+      "rule_type": "currency_support",
+      "threshold": {
+        "comparison_currency": "INR",
+        "supported_currencies": [
+          "INR"
+        ]
+      }
+    },
+    {
+      "action": {
+        "automatic_ordering": false,
+        "automatic_payment": false,
+        "require_human_review": true
+      },
+      "condition": {
+        "conditions": [
+          "ambiguous_extraction",
+          "policy_exception",
+          "final_supplier_selection"
+        ]
+      },
+      "description": "The system may recommend but cannot authorize, order, or pay.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-HUMAN-001",
+      "rule_type": "human_control",
+      "threshold": {
+        "review_required": true
+      }
+    },
+    {
+      "action": {
+        "line_subtotal": "quantity_times_unit_price",
+        "use_binary_float": false
+      },
+      "condition": {
+        "operation": "calculate_line_and_order_totals"
+      },
+      "description": "Use deterministic integer arithmetic for financial totals.",
+      "effective_from": "2026-01-01",
+      "rule_id": "POL-TAX-001",
+      "rule_type": "financial_calculation",
+      "threshold": {
+        "currency": "INR",
+        "money_storage": "integer_minor_units",
+        "prices_exclusive_of_tax": true,
+        "tax_stored_separately": true
+      }
+    }
+  ],
+  "products": [
+    {
+      "active": true,
+      "baseline_unit_price_paise": 12500000,
+      "category": "IT hardware",
+      "currency": "INR",
+      "name": "Developer laptop",
+      "sku": "HW-LAP-001",
+      "specification": {
+        "ram_gb": 16,
+        "screen_inches": 14,
+        "storage_gb": 512,
+        "storage_type": "SSD",
+        "warranty_years": 3
+      },
+      "unit": "each"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 2200000,
+      "category": "IT hardware",
+      "currency": "INR",
+      "name": "QHD monitor",
+      "sku": "HW-MON-001",
+      "specification": {
+        "panel": "IPS",
+        "resolution": "QHD",
+        "screen_inches": 27,
+        "stand": "height-adjustable"
+      },
+      "unit": "each"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 1450000,
+      "category": "IT hardware",
+      "currency": "INR",
+      "name": "USB-C dock",
+      "sku": "HW-DOCK-001",
+      "specification": {
+        "dual_display": true,
+        "power_delivery_w": 90
+      },
+      "unit": "each"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 850000,
+      "category": "IT hardware",
+      "currency": "INR",
+      "name": "External SSD",
+      "sku": "HW-SSD-001",
+      "specification": {
+        "capacity_tb": 1,
+        "encryption": "hardware",
+        "interface": "USB 3.2"
+      },
+      "unit": "each"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 720000,
+      "category": "Software",
+      "currency": "INR",
+      "name": "Identity subscription",
+      "sku": "SW-ID-001",
+      "specification": {
+        "billing_unit": "named user",
+        "term_months": 12,
+        "tier": "Business"
+      },
+      "unit": "seat-year"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 540000,
+      "category": "Software",
+      "currency": "INR",
+      "name": "Endpoint security subscription",
+      "sku": "SW-SEC-001",
+      "specification": {
+        "billing_unit": "device",
+        "plan": "Managed endpoint",
+        "term_months": 12
+      },
+      "unit": "device-year"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 45000,
+      "category": "Office supplies",
+      "currency": "INR",
+      "name": "Copier paper",
+      "sku": "OF-PAP-001",
+      "specification": {
+        "gsm": 80,
+        "sheets_per_pack": 500,
+        "size": "A4"
+      },
+      "unit": "ream"
+    },
+    {
+      "active": true,
+      "baseline_unit_price_paise": 950000,
+      "category": "Professional services",
+      "currency": "INR",
+      "name": "Cloud migration support",
+      "sku": "SV-IMPL-001",
+      "specification": {
+        "delivery": "remote",
+        "seniority": "Senior engineer"
+      },
+      "unit": "engineer-day"
+    }
+  ],
+  "supplier_categories": [
+    {
+      "approved": true,
+      "category": "IT hardware",
+      "default_lead_days": 7,
+      "supplier_id": "SUP-001"
+    },
+    {
+      "approved": true,
+      "category": "IT hardware",
+      "default_lead_days": 10,
+      "supplier_id": "SUP-002"
+    },
+    {
+      "approved": true,
+      "category": "IT hardware",
+      "default_lead_days": 8,
+      "supplier_id": "SUP-003"
+    },
+    {
+      "approved": true,
+      "category": "Software",
+      "default_lead_days": 5,
+      "supplier_id": "SUP-004"
+    },
+    {
+      "approved": true,
+      "category": "Software",
+      "default_lead_days": 6,
+      "supplier_id": "SUP-005"
+    },
+    {
+      "approved": true,
+      "category": "Office supplies",
+      "default_lead_days": 4,
+      "supplier_id": "SUP-006"
+    },
+    {
+      "approved": true,
+      "category": "Office supplies",
+      "default_lead_days": 5,
+      "supplier_id": "SUP-007"
+    },
+    {
+      "approved": true,
+      "category": "Professional services",
+      "default_lead_days": 14,
+      "supplier_id": "SUP-008"
+    },
+    {
+      "approved": true,
+      "category": "Professional services",
+      "default_lead_days": 12,
+      "supplier_id": "SUP-009"
+    },
+    {
+      "approved": true,
+      "category": "IT hardware",
+      "default_lead_days": 14,
+      "supplier_id": "SUP-010"
+    }
+  ],
+  "suppliers": [
+    {
+      "active": true,
+      "location": "Bengaluru, Karnataka",
+      "name": "Bengaluru ByteWorks",
+      "payment_terms_days": 30,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "local hardware reseller"
+      },
+      "supplier_id": "SUP-001"
+    },
+    {
+      "active": true,
+      "location": "Hyderabad, Telangana",
+      "name": "Deccan Digital Systems",
+      "payment_terms_days": 45,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "regional IT distributor"
+      },
+      "supplier_id": "SUP-002"
+    },
+    {
+      "active": true,
+      "location": "Pune, Maharashtra",
+      "name": "Orion Office Technologies",
+      "payment_terms_days": 30,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "peripherals specialist"
+      },
+      "supplier_id": "SUP-003"
+    },
+    {
+      "active": true,
+      "location": "Bengaluru, Karnataka",
+      "name": "Nimbus Cloud Partners",
+      "payment_terms_days": 30,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "software reseller"
+      },
+      "supplier_id": "SUP-004"
+    },
+    {
+      "active": true,
+      "location": "Chennai, Tamil Nadu",
+      "name": "SecureSphere India",
+      "payment_terms_days": 45,
+      "profile": {
+        "price_position": "premium",
+        "specialty": "security subscriptions"
+      },
+      "supplier_id": "SUP-005"
+    },
+    {
+      "active": true,
+      "location": "Bengaluru, Karnataka",
+      "name": "PaperTrail Business Supplies",
+      "payment_terms_days": 15,
+      "profile": {
+        "price_position": "value",
+        "specialty": "local office supplier"
+      },
+      "supplier_id": "SUP-006"
+    },
+    {
+      "active": true,
+      "location": "Mysuru, Karnataka",
+      "name": "GreenLeaf Office Mart",
+      "payment_terms_days": 30,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "sustainability-focused office supplier"
+      },
+      "supplier_id": "SUP-007"
+    },
+    {
+      "active": true,
+      "location": "Bengaluru, Karnataka",
+      "name": "Vertex Migration Services",
+      "payment_terms_days": 30,
+      "profile": {
+        "price_position": "premium",
+        "specialty": "cloud migration services"
+      },
+      "supplier_id": "SUP-008"
+    },
+    {
+      "active": true,
+      "location": "Hyderabad, Telangana",
+      "name": "BluePeak Consulting",
+      "payment_terms_days": 45,
+      "profile": {
+        "price_position": "mid-range",
+        "specialty": "cloud implementation services"
+      },
+      "supplier_id": "SUP-009"
+    },
+    {
+      "active": true,
+      "location": "Mumbai, Maharashtra",
+      "name": "National Tech Distribution",
+      "payment_terms_days": 60,
+      "profile": {
+        "price_position": "value",
+        "specialty": "national IT distributor"
+      },
+      "supplier_id": "SUP-010"
+    }
+  ]
+}
